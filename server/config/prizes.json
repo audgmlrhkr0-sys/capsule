@@ -1,8 +1,20 @@
 [
   {
-    "id": "collection-postcard",
-    "name": "소장품 엽서",
-    "weight": 1,
+    "id": "postcard-1",
+    "name": "엽서 1장",
+    "weight": 70,
+    "stock": 1000
+  },
+  {
+    "id": "postcard-2",
+    "name": "엽서 2장",
+    "weight": 15,
+    "stock": 300
+  },
+  {
+    "id": "postcard-1-snack",
+    "name": "엽서 1장+간식",
+    "weight": 15,
     "stock": 300
   }
 ]

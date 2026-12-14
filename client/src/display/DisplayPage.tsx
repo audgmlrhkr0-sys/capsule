@@ -13,6 +13,8 @@ import { GameCanvas } from './GameCanvas';
 const DISPLAY_TOKEN_KEY = 'capsule-claw:display-token';
 const TITLE = '경북대미술관 소장품 캡슐 뽑기';
 const KEEP_AWAKE_INTERVAL_MS = 5 * 60_000;
+const WIN_VISIBLE_MS = 60_000;
+const MAX_VISIBLE_WINS = 3;
 
 export function DisplayPage() {
   const [display, setDisplay] = useState<DisplayJoined | null>(null);
@@ -81,7 +83,11 @@ export function DisplayPage() {
     return <main className="center-panel">{TITLE}</main>;
   }
 
-  const recentWins = snapshot?.recentWins ?? [];
+  const recentWins = snapshot
+    ? snapshot.recentWins
+        .filter((win) => snapshot.serverTime - Date.parse(win.wonAt) < WIN_VISIBLE_MS)
+        .slice(0, MAX_VISIBLE_WINS)
+    : [];
 
   return (
     <main className="display-page">
