@@ -11,9 +11,6 @@ const WORLD_DEPTH = 620;
 const RAIL_Y = 18;
 const CLAW_HEAD_OFFSET = 138;
 const BACK_SCALE_RATIO = 0.72;
-const TURN_SECONDS = 30;
-
-const GREEN_DEEP = '#2c4c17';
 
 const CAPSULE_COLORS: Record<CapsuleColor, string> = {
   coral: '#f7889a',
@@ -304,7 +301,7 @@ function drawContents(
     if (item.kind === 'body') {
       drawBody(context, room, item.body, item.style);
     } else {
-      drawClaw(context, room, state, item.claw, item.index, item.occupied);
+      drawClaw(context, room, item.claw, item.index, item.occupied);
     }
   }
 }
@@ -312,7 +309,6 @@ function drawContents(
 function drawClaw(
   context: CanvasRenderingContext2D,
   room: Room,
-  state: PublicGameState,
   claw: ClawState,
   index: number,
   occupied: boolean,
@@ -392,12 +388,6 @@ function drawClaw(
     path.quadraticCurveTo(open + 10, 16, open, 44);
     path.quadraticCurveTo(open - 5, 60, open * 0.45, 70);
   });
-
-  const endsAt = state.players[index]?.turnEndsAt;
-  if (occupied && claw.phase === 'aiming' && endsAt) {
-    const remaining = Math.max(0, (endsAt - state.serverTime) / 1000);
-    drawTimerRing(context, open + 46, -34, remaining, color);
-  }
   context.restore();
 }
 
@@ -429,41 +419,6 @@ function prong(
     trace(context);
     context.stroke();
   }
-  context.restore();
-}
-
-function drawTimerRing(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  remaining: number,
-  color: string,
-): void {
-  const radius = 24;
-  context.save();
-  context.fillStyle = 'rgb(255 255 255 / 82%)';
-  context.beginPath();
-  context.arc(x, y, radius, 0, Math.PI * 2);
-  context.fill();
-  context.strokeStyle = 'rgb(63 107 34 / 18%)';
-  context.lineWidth = 5;
-  context.stroke();
-  context.strokeStyle = color;
-  context.lineCap = 'round';
-  context.beginPath();
-  context.arc(
-    x,
-    y,
-    radius,
-    -Math.PI / 2,
-    -Math.PI / 2 + Math.PI * 2 * clamp01(remaining / TURN_SECONDS),
-  );
-  context.stroke();
-  context.fillStyle = GREEN_DEEP;
-  context.font = '800 20px Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif';
-  context.textAlign = 'center';
-  context.textBaseline = 'middle';
-  context.fillText(String(Math.ceil(remaining)), x, y + 1);
   context.restore();
 }
 

@@ -298,7 +298,9 @@ export class GameRoom {
     claw.phase = 'dropping';
     claw.phaseElapsed = 0;
     claw.pressed.clear();
-    const target = this.physics.peekNearest(claw.x, claw.z, CLAW_GRAB_RADIUS);
+    const target =
+      this.physics.peekNearest(claw.x, claw.z, CLAW_GRAB_RADIUS) ??
+      this.physics.peekNearest(claw.x, claw.z, Number.POSITIVE_INFINITY);
     claw.dropTarget = target
       ? clamp(target.y - HELD_CAPSULE_OFFSET, 0, CLAW_DROP_DEPTH)
       : CLAW_DROP_DEPTH;
@@ -446,7 +448,9 @@ export class GameRoom {
       const progress = Math.min(1, claw.phaseElapsed / DROP_DURATION_MS);
       claw.height = claw.dropTarget * progress;
       if (progress === 1) {
-        const capsule = this.physics.takeNearest(claw.x, claw.z, CLAW_GRAB_RADIUS);
+        const capsule =
+          this.physics.takeNearest(claw.x, claw.z, CLAW_GRAB_RADIUS) ??
+          this.physics.takeNearest(claw.x, claw.z, Number.POSITIVE_INFINITY);
         claw.success = false;
         claw.prizeName = null;
         if (capsule) {

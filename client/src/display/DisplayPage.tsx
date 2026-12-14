@@ -3,14 +3,12 @@ import type {
   PlayerState,
   PublicGameState,
   SlotId,
-  WinRecord,
 } from '@capsule-claw/shared';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 import { socket } from '../socket/client';
 import { SERVER_URL } from '../socket/serverUrl';
 import { GameCanvas } from './GameCanvas';
-import { PrizeReveal } from './PrizeReveal';
 
 const DISPLAY_TOKEN_KEY = 'capsule-claw:display-token';
 const TITLE = '경북대미술관 소장품 캡슐 뽑기';
@@ -19,7 +17,6 @@ const KEEP_AWAKE_INTERVAL_MS = 5 * 60_000;
 export function DisplayPage() {
   const [display, setDisplay] = useState<DisplayJoined | null>(null);
   const [snapshot, setSnapshot] = useState<PublicGameState | null>(null);
-  const [reveal, setReveal] = useState<WinRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,12 +50,10 @@ export function DisplayPage() {
         return { ...current, players };
       });
     };
-    const prizeWon = (win: WinRecord) => setReveal(win);
     socket.on('connect', createOrReconnect);
     socket.on('state:update', receiveSnapshot);
     socket.on('player:joined', playerJoined);
     socket.on('player:left', playerLeft);
-    socket.on('prize:won', prizeWon);
     socket.connect();
 
     return () => {
@@ -66,7 +61,6 @@ export function DisplayPage() {
       socket.off('state:update', receiveSnapshot);
       socket.off('player:joined', playerJoined);
       socket.off('player:left', playerLeft);
-      socket.off('prize:won', prizeWon);
       socket.disconnect();
     };
   }, []);
@@ -79,12 +73,6 @@ export function DisplayPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!reveal) return;
-    const timer = window.setTimeout(() => setReveal(null), 3_000);
-    return () => window.clearTimeout(timer);
-  }, [reveal]);
-
   if (error) {
     return <main className="center-panel error-panel">{error}</main>;
   }
@@ -93,26 +81,46 @@ export function DisplayPage() {
     return <main className="center-panel">{TITLE}</main>;
   }
 
+  const recentWins = snapshot?.recentWins ?? [];
+
   return (
     <main className="display-page">
       <header className="machine-marquee">
         <h1>{TITLE}</h1>
       </header>
 
-      <section className="machine-body">
-        <div className="machine-window">
-          <GameCanvas snapshot={snapshot} />
-          {reveal && <PrizeReveal win={reveal} />}
-        </div>
+      <div className="machine-window">
+        <GameCanvas snapshot={snapshot} />
+      </div>
 
-        <aside className="machine-side">
+      <aside className="machine-side">
+        <section className="win-board" aria-label="상품 결과">
+          <p className="win-board-title">상품 결과</p>
+          {recentWins.length > 0 ? (
+            <ol className="win-list">
+              {recentWins.map((win) => (
+                <li className={`win-item slot-${win.slot + 1}`} key={`${win.wonAt}-${win.slot}`}>
+                  <span className="slot-badge">{win.slot + 1}P</span>
+                  <div>
+                    <strong>{win.nickname}</strong>
+                    <span>{win.prizeName}</span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="win-empty">아직 당첨 기록이 없어요</p>
+          )}
+        </section>
+
+        <div className="qr-block">
           <p className="qr-title">조작하기</p>
           <div className="qr-frame">
             <QRCodeSVG value={display.playUrl} size={256} level="M" fgColor="#2c4c17" />
           </div>
           <p className="room-code">ROOM {display.roomCode}</p>
-        </aside>
-      </section>
+        </div>
+      </aside>
 
       <footer className="machine-base" aria-label="참여 중인 플레이어">
         {[0, 1, 2].map((slot) => {
