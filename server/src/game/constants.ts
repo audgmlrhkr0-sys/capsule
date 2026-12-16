@@ -30,6 +30,7 @@ export const RESULT_DURATION_MS = 3_000;
 export const DISCONNECT_GRACE_MS = 10_000;
 export const COOLDOWN_DURATION_MS = 10_000;
 export const IDLE_TIMEOUT_MS = 60_000;
+export const IDLE_RESET_MS = 30 * 60_000;
 export const REFILL_THRESHOLD = 5;
 export const OUTLET_X = CLAW_X_MAX;
 export const OUTLET_Z = CLAW_Z_MAX;

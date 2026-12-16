@@ -28,6 +28,7 @@ import {
   DROP_DURATION_MS,
   HELD_CAPSULE_OFFSET,
   LIFT_DURATION_MS,
+  IDLE_RESET_MS,
   IDLE_TIMEOUT_MS,
   OUTLET_X,
   OUTLET_Z,
@@ -87,7 +88,7 @@ export type LifecycleEvent =
   | { type: 'kicked'; sessionToken: string; reason: string };
 
 export class GameRoom {
-  readonly physics: CapsulePhysics;
+  physics: CapsulePhysics;
   private readonly playerSlots: [
     PlayerState | null,
     PlayerState | null,
@@ -105,10 +106,11 @@ export class GameRoom {
   private readonly lifecycleEvents: LifecycleEvent[] = [];
   private readonly recentWins: WinRecord[] = [];
   private completedPlays = 0;
+  private lastInteractionAt: number;
 
   constructor(
     readonly roomCode: string,
-    random: () => number = Math.random,
+    private readonly random: () => number = Math.random,
     private readonly now: () => number = Date.now,
     private readonly createSessionToken: () => string = randomUUID,
     private readonly prizes: PrizeService = new PrizeService([
@@ -117,6 +119,7 @@ export class GameRoom {
     private readonly winLog?: WinLogStore,
   ) {
     this.physics = new CapsulePhysics(random);
+    this.lastInteractionAt = now();
   }
 
   tick(fixedDeltaMs: number): void {
@@ -126,6 +129,23 @@ export class GameRoom {
       this.tickClaw(slot, fixedDeltaMs);
     }
     this.refillCapsules();
+    this.resetWhenIdle();
+  }
+
+  private resetWhenIdle(): void {
+    const now = this.now();
+    const busy =
+      this.playerSlots.some((player) => player !== null) ||
+      this.queue.length > 0 ||
+      this.heldCapsules.size > 0;
+    if (busy) {
+      this.lastInteractionAt = now;
+      return;
+    }
+    if (now - this.lastInteractionAt >= IDLE_RESET_MS) {
+      this.physics = new CapsulePhysics(this.random);
+      this.lastInteractionAt = now;
+    }
   }
 
   join(nickname: string, sessionToken?: string): JoinResult {

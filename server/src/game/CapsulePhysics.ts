@@ -22,6 +22,7 @@ interface PhysicsBody {
 const WALL_THICKNESS = 80;
 const SPAWN_COLUMNS = 10;
 const WALL_CATEGORY = 0x0001;
+const ESCAPE_MARGIN = 100;
 
 export class CapsulePhysics {
   private readonly engine = Matter.Engine.create({
@@ -77,6 +78,12 @@ export class CapsulePhysics {
 
   tick(deltaMs: number): void {
     Matter.Engine.update(this.engine, deltaMs);
+    for (const capsule of [...this.capsules.values()]) {
+      const { x, y } = capsule.body.position;
+      if (y > PHYSICS_HEIGHT + ESCAPE_MARGIN || x < -ESCAPE_MARGIN || x > PHYSICS_WIDTH + ESCAPE_MARGIN) {
+        this.removeCapsule(capsule.id);
+      }
+    }
   }
 
   refill(targetCount = INITIAL_CAPSULE_COUNT): void {

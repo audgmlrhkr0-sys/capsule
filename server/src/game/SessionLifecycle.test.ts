@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DISCONNECT_GRACE_MS,
   FIXED_TIMESTEP_MS,
+  IDLE_RESET_MS,
   IDLE_TIMEOUT_MS,
   INITIAL_CAPSULE_COUNT,
 } from './constants.js';
@@ -184,5 +185,28 @@ describe('session and queue lifecycle', () => {
       game.tick(FIXED_TIMESTEP_MS);
     }
     expect(game.physics.count).toBe(INITIAL_CAPSULE_COUNT);
+  });
+
+  it('rebuilds the machine after 30 minutes without players', () => {
+    const { game, setNow } = setup();
+    const original = game.physics;
+    setNow(IDLE_RESET_MS - 1);
+    game.tick(FIXED_TIMESTEP_MS);
+    expect(game.physics).toBe(original);
+
+    setNow(IDLE_RESET_MS);
+    game.tick(FIXED_TIMESTEP_MS);
+    expect(game.physics).not.toBe(original);
+    expect(game.physics.count).toBe(INITIAL_CAPSULE_COUNT);
+  });
+
+  it('does not rebuild the machine while a player is in a slot', () => {
+    const { game, setNow } = setup();
+    game.connect('하나', undefined, 'socket-1');
+    const original = game.physics;
+    setNow(IDLE_RESET_MS);
+    game.touchSession('session-1');
+    game.tick(FIXED_TIMESTEP_MS);
+    expect(game.physics).toBe(original);
   });
 });
