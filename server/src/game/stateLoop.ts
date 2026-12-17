@@ -6,7 +6,9 @@ import type {
 } from '@capsule-claw/shared';
 import type { Server } from 'socket.io';
 import { FIXED_TIMESTEP_MS, SNAPSHOT_INTERVAL_MS } from './constants.js';
+import type { GameRoom } from './GameRoom.js';
 import type { RoomManager } from './RoomManager.js';
+import { SnapshotDiffer } from './SnapshotDiffer.js';
 
 type TypedServer = Server<
   ClientToServerEvents,
@@ -17,6 +19,7 @@ type TypedServer = Server<
 
 export function startStateLoop(io: TypedServer, rooms: RoomManager): () => void {
   let tickCount = 0;
+  const differs = new WeakMap<GameRoom, SnapshotDiffer>();
   const ticksPerSnapshot = Math.round(SNAPSHOT_INTERVAL_MS / FIXED_TIMESTEP_MS);
   const timer = setInterval(() => {
     for (const game of rooms.games()) {
@@ -63,7 +66,20 @@ export function startStateLoop(io: TypedServer, rooms: RoomManager): () => void 
     tickCount += 1;
     if (tickCount % ticksPerSnapshot === 0) {
       for (const game of rooms.games()) {
-        io.to(`room:${game.roomCode}`).emit('state:update', game.serialize());
+        let differ = differs.get(game);
+        if (!differ) {
+          differ = new SnapshotDiffer();
+          differs.set(game, differ);
+        }
+        const result = differ.diff(game.serialize());
+        if (!result) continue;
+        const display = `display:${game.roomCode}`;
+        io.to(display).emit('state:delta', result.delta);
+        if (result.metaChanged) {
+          io.to(`room:${game.roomCode}`)
+            .except(display)
+            .emit('state:delta', { ...result.delta, bodies: [], removed: [] });
+        }
       }
     }
   }, FIXED_TIMESTEP_MS);

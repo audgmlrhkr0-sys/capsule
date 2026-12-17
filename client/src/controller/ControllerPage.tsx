@@ -1,6 +1,6 @@
 import type {
+  GameStateDelta,
   JoinResult,
-  PublicGameState,
   SlotId,
   TurnPhase,
 } from '@capsule-claw/shared';
@@ -111,10 +111,10 @@ export function ControllerPage({ roomCode }: { roomCode: string }) {
       setTurnResult(null);
       setPhase('aiming');
     };
-    const onStateUpdate = (state: PublicGameState) => {
+    const onStateUpdate = (state: GameStateDelta) => {
       setServerTimeOffset(state.serverTime - Date.now());
       const slot = slotRef.current;
-      if (slot !== null) {
+      if (slot !== null && state.claws) {
         const nextPhase = state.claws[slot]?.phase ?? 'waiting';
         setPhase(nextPhase);
         if (nextPhase === 'waiting') {
@@ -153,7 +153,7 @@ export function ControllerPage({ roomCode }: { roomCode: string }) {
     socket.on('queued', onQueued);
     socket.on('queue:update', onQueueUpdate);
     socket.on('turn:start', onTurnStart);
-    socket.on('state:update', onStateUpdate);
+    socket.on('state:delta', onStateUpdate);
     socket.on('turn:result', onTurnResult);
     socket.on('cooldown', onCooldown);
     socket.on('kicked', onKicked);
@@ -167,7 +167,7 @@ export function ControllerPage({ roomCode }: { roomCode: string }) {
       socket.off('queued', onQueued);
       socket.off('queue:update', onQueueUpdate);
       socket.off('turn:start', onTurnStart);
-      socket.off('state:update', onStateUpdate);
+      socket.off('state:delta', onStateUpdate);
       socket.off('turn:result', onTurnResult);
       socket.off('cooldown', onCooldown);
       socket.off('kicked', onKicked);

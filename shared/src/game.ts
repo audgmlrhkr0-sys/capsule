@@ -68,3 +68,13 @@ export interface PublicGameState {
   players: Array<PlayerState | null>;
   recentWins: WinRecord[];
 }
+
+export interface GameStateDelta {
+  roomCode: string;
+  serverTime: number;
+  bodies: CapsuleState[];
+  removed: string[];
+  claws?: ClawState[];
+  players?: Array<PlayerState | null>;
+  recentWins?: WinRecord[];
+}

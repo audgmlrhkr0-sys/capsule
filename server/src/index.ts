@@ -34,6 +34,7 @@ const io = new Server<
   SocketData
 >(httpServer, {
   cors: { origin: config.clientOrigin },
+  perMessageDeflate: { threshold: 1024 },
 });
 
 const prizes = await PrizeService.fromFile(

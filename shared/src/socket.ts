@@ -1,5 +1,6 @@
 import type {
   Direction,
+  GameStateDelta,
   PlayerState,
   PublicGameState,
   SlotId,
@@ -39,6 +40,7 @@ export interface ClientToServerEvents {
 
 export interface ServerToClientEvents {
   'state:update': (state: PublicGameState) => void;
+  'state:delta': (delta: GameStateDelta) => void;
   'player:joined': (player: PlayerState) => void;
   'player:left': (payload: { slot: SlotId }) => void;
   'prize:won': (win: WinRecord) => void;

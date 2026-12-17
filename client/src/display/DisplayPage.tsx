@@ -1,5 +1,6 @@
 import type {
   DisplayJoined,
+  GameStateDelta,
   PlayerState,
   PublicGameState,
   SlotId,
@@ -9,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { socket } from '../socket/client';
 import { SERVER_URL } from '../socket/serverUrl';
 import { GameCanvas } from './GameCanvas';
+import { applyStateDelta } from './stateDelta';
 
 const DISPLAY_TOKEN_KEY = 'capsule-claw:display-token';
 const TITLE = '경북대미술관 소장품 캡슐 뽑기';
@@ -36,6 +38,13 @@ export function DisplayPage() {
     };
 
     const receiveSnapshot = (state: PublicGameState) => setSnapshot(state);
+    const receiveDelta = (delta: GameStateDelta) => {
+      setSnapshot((current) =>
+        current && current.roomCode === delta.roomCode
+          ? applyStateDelta(current, delta)
+          : current,
+      );
+    };
     const playerJoined = (player: PlayerState) => {
       setSnapshot((current) => {
         if (!current) return current;
@@ -54,6 +63,7 @@ export function DisplayPage() {
     };
     socket.on('connect', createOrReconnect);
     socket.on('state:update', receiveSnapshot);
+    socket.on('state:delta', receiveDelta);
     socket.on('player:joined', playerJoined);
     socket.on('player:left', playerLeft);
     socket.connect();
@@ -61,6 +71,7 @@ export function DisplayPage() {
     return () => {
       socket.off('connect', createOrReconnect);
       socket.off('state:update', receiveSnapshot);
+      socket.off('state:delta', receiveDelta);
       socket.off('player:joined', playerJoined);
       socket.off('player:left', playerLeft);
       socket.disconnect();
